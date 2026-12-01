@@ -390,8 +390,15 @@ $('tipgo').addEventListener('click', e => {
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href*="instagram.com/"]');
   if (!a) return;
-  const m = a.href.match(/instagram\.com\/([A-Za-z0-9._]+)/);
-  if (!m) return;
+  const m = a.href.match(/instagram\.com\/([A-Za-z0-9._]+)\/?(\?.*)?$/);
+  if (!m || /^(s|p|reel|reels|stories|explore)$/.test(m[1])) {
+    if (/Android/i.test(navigator.userAgent)) {
+      e.preventDefault();
+      const u = a.href.replace(/^https?:\/\//, '');
+      location.href = 'intent://' + u + '#Intent;scheme=https;package=com.instagram.android;S.browser_fallback_url=' + encodeURIComponent(a.href) + ';end';
+    }
+    return;
+  }
   if (/Android/i.test(navigator.userAgent)) {
     e.preventDefault();
     location.href = 'intent://instagram.com/_u/' + m[1] + '/#Intent;scheme=https;package=com.instagram.android;S.browser_fallback_url=' + encodeURIComponent(a.href) + ';end';
