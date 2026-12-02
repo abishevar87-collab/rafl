@@ -167,6 +167,8 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
     <label for="a-sums">Суммы через запятую</label><input id="a-sums" inputmode="numeric" placeholder="500, 1000, 2000">
     <div id="a-masters"></div>
     <button class="go ghost" type="button" id="addM">+ Добавить мастера</button>
+    <h3>Жалобы</h3>
+    <label for="a-email">Почта, куда приходят жалобы</label><input id="a-email" type="email" placeholder="example@gmail.com">
     <h3>Безопасность</h3>
     <label for="a-newpass">Новый пароль админа (пусто — не менять)</label><input id="a-newpass" type="password" autocomplete="new-password" minlength="6">
     <button class="go" type="submit" id="sbtn">Сохранить</button>
@@ -342,6 +344,7 @@ function fillAdmin() {
   $('a-wnet').value = (C.wifi && C.wifi.net) || ''; $('a-wpass').value = (C.wifi && C.wifi.pass) || '';
   $('a-sums').value = (C.tipSums || []).join(', ');
   $('a-newpass').value = ''; $('snote').textContent = '';
+  $('a-email').value = C.email || '';
   const box = $('a-masters'); box.innerHTML = '';
   (C.masters || []).forEach(m => box.appendChild(masterRow(m)));
 }
@@ -351,6 +354,7 @@ $('adminForm').addEventListener('submit', async e => {
   const c = {};
   F.forEach(k => { c[k] = $('a-' + k).value.trim(); });
   c.gold = $('a-gold').value;
+  c.email = $('a-email').value.trim();
   c.wifi = { net: $('a-wnet').value.trim(), pass: $('a-wpass').value.trim() };
   c.tipSums = $('a-sums').value.split(/[,\s]+/).map(Number).filter(n => n > 0).slice(0, 6);
   c.masters = [...$('a-masters').querySelectorAll('.mrow')].map(r => {
