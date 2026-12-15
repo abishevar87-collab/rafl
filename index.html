@@ -65,6 +65,10 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .wifi b{font-size:18px;word-break:break-all}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .mrow{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:10px;position:relative}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.mode button.on{border-color:var(--gold);color:var(--gold);font-weight:700}
 .mrow .del{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:var(--red);font-size:22px;cursor:pointer}
 .hide{display:none}
 .btns,.head{transition:opacity .3s}
@@ -166,6 +170,12 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
     <label for="a-twogis">2ГИС (отзыв)</label><input id="a-twogis" type="url" placeholder="https://2gis.kz/…">
     <label for="a-instagram">Instagram</label><input id="a-instagram" type="url" placeholder="https://instagram.com/…">
     <label for="a-tiktok">TikTok</label><input id="a-tiktok" type="url" placeholder="https://www.tiktok.com/@…">
+    <label for="a-whatsapp">WhatsApp (номер)</label><input id="a-whatsapp" type="tel" inputmode="tel" placeholder="77001234567">
+    <label>Оплата Kaspi</label>
+    <div class="mode" id="paymode"><button type="button" data-pm="num">Номер</button><button type="button" data-pm="pay">Kaspi Pay</button></div>
+    <div id="pm-num"><label for="a-paynum">Номер телефона или карты Kaspi</label><input id="a-paynum" type="tel" placeholder="+7 700 123 45 67 или 4400 …"></div>
+    <div id="pm-pay"><label for="a-kaspipay">Ссылка Kaspi Pay</label><input id="a-kaspipay" type="url" placeholder="https://pay.kaspi.kz/pay/…"></div>
+    <p class="hint">Пусто — кнопки «Оплата Kaspi» на странице не будет.</p>
     <label for="a-booking">Меню (ссылка, пусто — скрыть)</label><input id="a-booking" type="url">
     <h3>Чаевые</h3>
     <label for="a-sums">Суммы через запятую</label><input id="a-sums" inputmode="numeric" placeholder="500, 1000, 2000">
@@ -195,6 +205,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 const ico = {
   star: '<path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/>',
+  wa: '<path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9.5c.3 2 1.7 3.6 3.6 4.4l1.2-1.1 1.7.8c-.2 1-1 1.6-2 1.5-2.9-.3-5.3-2.7-5.6-5.6-.1-1 .5-1.8 1.5-2l.8 1.7z" fill="currentColor"/>',
+  pay: '<rect x="3" y="6" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10.5h18M7 15h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   tt: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14 3c.4 2.8 2.2 4.6 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   ig: '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/>',
   wifi: '<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="currentColor"/>',
@@ -207,6 +219,20 @@ const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.ad
 const open = id => $('sh-' + id).classList.add('on');
 const closeAll = () => document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
 
+const payNum = v => { const d = String(v || '').replace(/[^\d+]/g, ''); return /^\+?\d{10,20}$/.test(d) ? d : ''; };
+const openKaspi = () => {
+  if (/Android/i.test(navigator.userAgent)) location.href = 'intent://kaspi.kz/#Intent;scheme=https;package=kz.kaspi.mobile;S.browser_fallback_url=' + encodeURIComponent(location.href.split('#')[0]) + ';end';
+  else if (/iPhone|iPad/i.test(navigator.userAgent)) location.href = 'https://kaspi.kz/';
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-act="pay"]')) return;
+  const n = payNum(CONFIG.kaspipay);
+  try { navigator.clipboard.writeText(n).catch(() => {}); } catch (x) {}
+  try { track('pay'); } catch (x) {}
+  toast('Номер ' + n + ' скопирован ✓ В Kaspi: Переводы → Клиенту Kaspi → вставьте номер');
+  setTimeout(openKaspi, 900);
+});
+const waLink = v => { const d = String(v || '').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1'); return d.length >= 10 ? 'https://wa.me/' + d : ''; };
 /* ---------- Страница ---------- */
 let mi = 0, sum = 0;
 function render() {
@@ -223,11 +249,15 @@ function render() {
     safeUrl(C.booking) && { href: safeUrl(C.booking), icon: 'cal', t: 'Меню', s: 'Посмотреть меню' },
     safeUrl(C.instagram) && { href: safeUrl(C.instagram), icon: 'ig', t: 'Instagram', s: 'Мы в Instagram' },
     safeUrl(C.tiktok) && { href: safeUrl(C.tiktok), icon: 'tt', t: 'TikTok', s: 'Мы в TikTok' },
+    waLink(C.whatsapp) && { href: waLink(C.whatsapp), icon: 'wa', t: 'WhatsApp', s: 'Написать нам' },
+    safeUrl(C.kaspipay) ? { href: safeUrl(C.kaspipay), icon: 'pay', t: 'Оплата Kaspi', s: 'Оплатить через Kaspi' }
+      : payNum(C.kaspipay) && { act: 'pay', icon: 'pay', t: 'Оплата Kaspi', s: 'Номер скопируется, откроется Kaspi' },
     hasWifi && { id: 'wifi', icon: 'wifi', t: 'Wi‑Fi', s: 'Пароль скопируется сам' },
     (C.masters || []).length && { id: 'tips', icon: 'tip', t: 'Чаевые', s: 'Через Kaspi' }
   ].filter(Boolean);
   $('btns').innerHTML = items.map(b => {
     const inner = `${svg(ico[b.icon])}<span>${esc(b.t)}<small>${esc(b.s)}</small></span>`;
+    if (b.act) return `<button class="btn" type="button" data-act="${b.act}">${inner}</button>`;
     return b.href ? `<a class="btn" href="${esc(b.href)}">${inner}</a>`
       : `<button class="btn${b.main ? ' main' : ''}" type="button" data-open="${b.id}">${inner}</button>`;
   }).join('');
@@ -245,9 +275,10 @@ function drawTips() {
   $('masters').innerHTML = ms.map((m, i) => `<button class="m${i === mi ? ' on' : ''}" type="button" data-i="${i}"><span class="av">${esc((m.name || '?')[0])}</span><span>${esc(m.name)}<small>${esc(m.role)}</small></span></button>`).join('');
   $('sums').innerHTML = (CONFIG.tipSums || []).map(s => `<button class="chip${s === sum ? ' on' : ''}" type="button" data-s="${s}">${fmt(s)}</button>`).join('');
   const m = ms[mi];
+  const kl = safeUrl(m.kaspi);
   $('tipgo').href = '#';
-  $('tipgo').textContent = 'Скопировать номер и открыть Kaspi';
-  $('tipnote').textContent = m.phone ? `Kaspi: ${m.phone}` : '';
+  $('tipgo').textContent = kl ? 'Перевести в Kaspi' : 'Скопировать номер и открыть Kaspi';
+  $('tipnote').textContent = kl ? 'Получатель уже указан, сумму введёте в Kaspi' : (m.phone ? `Kaspi: ${m.phone}` : '');
 }
 
 document.addEventListener('click', e => {
@@ -335,20 +366,35 @@ $('loginForm').addEventListener('submit', async e => {
   $('lbtn').disabled = false;
 });
 
-const F = ['name', 'letter', 'address', 'hours', 'twogis', 'instagram', 'tiktok', 'booking'];
+const F = ['name', 'letter', 'address', 'hours', 'twogis', 'instagram', 'tiktok', 'whatsapp', 'booking'];
+let payMode = 'num';
+const setPayMode = md => { payMode = md; document.querySelectorAll('#paymode button').forEach(b => b.classList.toggle('on', b.dataset.pm === md)); $('pm-num').classList.toggle('hide', md !== 'num'); $('pm-pay').classList.toggle('hide', md !== 'pay'); };
+document.querySelectorAll('#paymode button').forEach(b => b.onclick = () => setPayMode(b.dataset.pm));
 function masterRow(m = {}) {
   const d = document.createElement('div'); d.className = 'mrow';
   d.innerHTML = `<button class="del" type="button" aria-label="Удалить мастера">×</button>
     <div class="row2"><div><label>Имя</label><input data-k="name" required></div><div><label>Должность</label><input data-k="role"></div></div>
-    <label>Ссылка Kaspi</label><input data-k="kaspi" type="url" placeholder="https://kaspi.kz/pay/…">
-    <label>Телефон Kaspi</label><input data-k="phone" type="tel">`;
+    <label>Как принимать чаевые</label>
+    <div class="mode"><button type="button" data-mode="phone">Номер</button><button type="button" data-mode="pay">Kaspi Pay</button></div>
+    <div class="f-phone"><label>Номер телефона или карты Kaspi</label><input data-k="phone" type="tel" placeholder="+7 700 123 45 67 или 4400 …"></div>
+    <div class="f-pay"><label>Ссылка Kaspi Pay</label><input data-k="kaspi" type="url" placeholder="https://pay.kaspi.kz/pay/…"></div>`;
   d.querySelectorAll('input').forEach(i => { i.value = m[i.dataset.k] || ''; });
+  const setMode = md => {
+    d.dataset.mode = md;
+    d.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === md));
+    d.querySelector('.f-phone').classList.toggle('hide', md !== 'phone');
+    d.querySelector('.f-pay').classList.toggle('hide', md !== 'pay');
+  };
+  d.querySelectorAll('.mode button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  setMode(safeUrl(m.kaspi) ? 'pay' : 'phone');
   d.querySelector('.del').onclick = () => d.remove();
   return d;
 }
 function fillAdmin() {
   const C = CONFIG;
   F.forEach(k => { $('a-' + k).value = C[k] || ''; });
+  $('a-kaspipay').value = safeUrl(C.kaspipay) || ''; $('a-paynum').value = safeUrl(C.kaspipay) ? '' : (C.kaspipay || '');
+  setPayMode(safeUrl(C.kaspipay) ? 'pay' : 'num');
   $('a-gold').value = /^#[0-9a-f]{6}$/i.test(C.gold) ? C.gold : '#d4a85a';
   $('a-wnet').value = (C.wifi && C.wifi.net) || ''; $('a-wpass').value = (C.wifi && C.wifi.pass) || '';
   $('a-sums').value = (C.tipSums || []).join(', ');
@@ -362,12 +408,15 @@ $('adminForm').addEventListener('submit', async e => {
   e.preventDefault();
   const c = {};
   F.forEach(k => { c[k] = $('a-' + k).value.trim(); });
+  c.kaspipay = payMode === 'pay' ? $('a-kaspipay').value.trim() : $('a-paynum').value.trim();
   c.gold = $('a-gold').value;
   c.email = $('a-email').value.trim();
   c.wifi = { net: $('a-wnet').value.trim(), pass: $('a-wpass').value.trim() };
   c.tipSums = $('a-sums').value.split(/[,\s]+/).map(Number).filter(n => n > 0).slice(0, 6);
   c.masters = [...$('a-masters').querySelectorAll('.mrow')].map(r => {
-    const m = {}; r.querySelectorAll('input').forEach(i => { m[i.dataset.k] = i.value.trim(); }); return m;
+    const m = {}; r.querySelectorAll('input').forEach(i => { m[i.dataset.k] = i.value.trim(); });
+    if (r.dataset.mode === 'pay') m.phone = ''; else m.kaspi = '';
+    return m;
   }).filter(m => m.name);
   $('sbtn').disabled = true; $('snote').className = 'note'; $('snote').textContent = 'Сохраняю…';
   try {
@@ -385,6 +434,12 @@ $('adminForm').addEventListener('submit', async e => {
 $('tipgo').addEventListener('click', e => {
   e.preventDefault();
   const m = (CONFIG.masters || [])[mi] || {};
+  const kl = safeUrl(m.kaspi);
+  if (kl) {
+    if (/Android/i.test(navigator.userAgent)) location.href = 'intent://' + kl.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=kz.kaspi.mobile;S.browser_fallback_url=' + encodeURIComponent(kl) + ';end';
+    else location.href = kl;
+    return;
+  }
   const phone = String(m.phone || '').replace(/[^\d+]/g, '');
   try { navigator.clipboard.writeText(phone).catch(() => {}); } catch (x) {}
   $('tipnote').textContent = phone ? 'Номер ' + phone + ' скопирован ✓ В Kaspi: Переводы → Клиенту Kaspi → вставьте номер' : 'У мастера не указан номер';
@@ -412,12 +467,12 @@ document.addEventListener('click', e => {
   const o = t.closest('[data-open]');
   if (o && ['review', 'wifi', 'tips'].includes(o.dataset.open)) track(o.dataset.open);
   const a = t.closest('a.btn');
-  if (a) { const h = a.getAttribute('href'); track(h === safeUrl(CONFIG.booking) ? 'menu' : h === safeUrl(CONFIG.tiktok) ? 'tiktok' : 'insta'); }
+  if (a) { const h = a.getAttribute('href'); track(h === safeUrl(CONFIG.booking) ? 'menu' : h === safeUrl(CONFIG.tiktok) ? 'tiktok' : h === waLink(CONFIG.whatsapp) ? 'wa' : h === safeUrl(CONFIG.kaspipay) ? 'pay' : 'insta'); }
   if (t.closest('#go2gis')) track('g2gis');
   if (t.closest('#tipgo')) track('kaspi');
 }, true);
 const SROWS = [['open', 'Открыли страницу'], ['review', 'Нажали «Отзыв»'], ['s5', '★★★★★'], ['s4', '★★★★'], ['s3', '★★★'], ['s2', '★★'], ['s1', '★'],
-  ['g2gis', 'Перешли в 2GIS'], ['complaint', 'Жалобы на почту'], ['menu', 'Меню'], ['insta', 'Instagram'], ['tiktok', 'TikTok'], ['wifi', 'Wi‑Fi'], ['tips', 'Чаевые'], ['kaspi', 'Открыли Kaspi']];
+  ['g2gis', 'Перешли в 2GIS'], ['complaint', 'Жалобы на почту'], ['menu', 'Меню'], ['insta', 'Instagram'], ['tiktok', 'TikTok'], ['wa', 'WhatsApp'], ['pay', 'Оплата Kaspi'], ['wifi', 'Wi‑Fi'], ['tips', 'Чаевые'], ['kaspi', 'Открыли Kaspi']];
 async function loadStats() {
   const t = $('a-stats');
   try {
@@ -429,6 +484,14 @@ async function loadStats() {
       SROWS.map(([k, l]) => `<tr><td>${l}</td><td>${sumDays(k, 1)}</td><td>${sumDays(k, 7)}</td><td>${sumDays(k, 30)}</td><td>${(st.t || {})[k] || 0}</td></tr>`).join('');
   } catch (x) { t.innerHTML = '<tr><td>Нет связи с сервером</td></tr>'; }
 }
+
+/* Оплата Kaspi сразу в приложении */
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.btn');
+  if (!a || !/^https:\/\/(pay\.)?kaspi\.kz\//.test(a.href) || !/Android/i.test(navigator.userAgent)) return;
+  e.preventDefault();
+  location.href = 'intent://' + a.href.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=kz.kaspi.mobile;S.browser_fallback_url=' + encodeURIComponent(a.href) + ';end';
+});
 
 /* TikTok сразу в приложении */
 document.addEventListener('click', e => {
