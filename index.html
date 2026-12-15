@@ -266,13 +266,13 @@ $('stars').addEventListener('mouseleave', () => paint(rating));
 $('stars').addEventListener('click', e => {
   const s = e.target.closest('.star'); if (!s) return;
   rating = +s.dataset.n; paint(rating); track('s' + rating);
+  const g = $('go2gis').getAttribute('href');
+  if (rating >= 4 && g && g !== '#') { track('g2gis'); setTimeout(() => { location.href = g; }, 200); return; }
   setTimeout(() => {
     $('r-step1').classList.add('hide');
     const good = rating >= 4;
     $('r-good').classList.toggle('hide', !good);
     $('r-bad').classList.toggle('hide', good);
-    const g = $('go2gis').getAttribute('href');
-    if (rating >= 4 && g && g !== '#') { track('g2gis'); setTimeout(() => { location.href = g; }, 500); }
   }, 350);
 });
 function resetReview() { rating = 0; paint(0); $('r-step1').classList.remove('hide'); $('r-good').classList.add('hide'); $('r-bad').classList.add('hide'); $('r-thanks').classList.add('hide'); $('fb').value = ''; $('fbphone').value = ''; }
