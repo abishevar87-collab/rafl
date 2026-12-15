@@ -232,7 +232,8 @@ function render() {
       : `<button class="btn${b.main ? ' main' : ''}" type="button" data-open="${b.id}">${inner}</button>`;
   }).join('');
   let g2 = safeUrl(C.twogis);
-  if (/\/firm\/\d+/.test(g2) && g2.indexOf('/tab/') < 0) g2 = g2.replace(/(\/firm\/\d+)/, '$1/tab/reviews');
+  if (/\/geo\/70000\d{9,}/.test(g2)) g2 = g2.replace(/\/geo\/(70000\d{9,})[^?#]*/, '/firm/$1');
+  if (/\/firm\/\d+/.test(g2) && g2.indexOf('/tab/') < 0) g2 = g2.replace(/(\/firm\/\d+)[^?#]*/, '$1/tab/reviews');
   $('go2gis').href = g2 || '#';
   showLogo();
   if (hasWifi) { $('wnet').textContent = C.wifi.net || ''; $('wpass').textContent = C.wifi.pass; }
@@ -270,6 +271,8 @@ $('stars').addEventListener('click', e => {
     const good = rating >= 4;
     $('r-good').classList.toggle('hide', !good);
     $('r-bad').classList.toggle('hide', good);
+    const g = $('go2gis').getAttribute('href');
+    if (rating >= 4 && g && g !== '#') { track('g2gis'); setTimeout(() => { location.href = g; }, 500); }
   }, 350);
 });
 function resetReview() { rating = 0; paint(0); $('r-step1').classList.remove('hide'); $('r-good').classList.add('hide'); $('r-bad').classList.add('hide'); $('r-thanks').classList.add('hide'); $('fb').value = ''; $('fbphone').value = ''; }
