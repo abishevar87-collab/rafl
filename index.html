@@ -374,19 +374,16 @@ function masterRow(m = {}) {
   const d = document.createElement('div'); d.className = 'mrow';
   d.innerHTML = `<button class="del" type="button" aria-label="Удалить мастера">×</button>
     <div class="row2"><div><label>Имя</label><input data-k="name" required></div><div><label>Должность</label><input data-k="role"></div></div>
-    <label>Как принимать чаевые</label>
-    <div class="mode"><button type="button" data-mode="phone">Номер</button><button type="button" data-mode="pay">Kaspi Pay</button></div>
     <div class="f-phone"><label>Номер телефона или карты Kaspi</label><input data-k="phone" type="tel" placeholder="+7 700 123 45 67 или 4400 …"></div>
-    <div class="f-pay"><label>Ссылка Kaspi Pay</label><input data-k="kaspi" type="url" placeholder="https://pay.kaspi.kz/pay/…"></div>`;
+    `;
   d.querySelectorAll('input').forEach(i => { i.value = m[i.dataset.k] || ''; });
   const setMode = md => {
     d.dataset.mode = md;
     d.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === md));
     d.querySelector('.f-phone').classList.toggle('hide', md !== 'phone');
-    d.querySelector('.f-pay').classList.toggle('hide', md !== 'pay');
-  };
+      };
   d.querySelectorAll('.mode button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-  setMode(safeUrl(m.kaspi) ? 'pay' : 'phone');
+  setMode('phone');
   d.querySelector('.del').onclick = () => d.remove();
   return d;
 }
